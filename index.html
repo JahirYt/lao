@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>📹 VozLoQuendo - Grabador de Video</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .video-section, .recordings-section {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 25px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .video-container {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    #preview {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #000;
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: rgba(0,0,0,0.7);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff4757;
+      animation: pulse 2s infinite;
+    }
+
+    .status-indicator.connected {
+      background: #2ed573;
+    }
+
+    .status-indicator.recording {
+      background: #ff4757;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(45deg, #2ed573, #1dd1a1);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(45deg, #ff4757, #ff3742);
+      color: white;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .recordings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .recordings-header h3 {
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recordings-grid {
+      display: grid;
+      gap: 15px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .recording-item {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      transition: all 0.3s ease;
+    }
+
+    .recording-item:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .recording-thumbnail {
+      width: 80px;
+      height: 60px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #2ed573;
+    }
+
+    .recording-info {
+      flex: 1;
+    }
+
+    .recording-info h4 {
+      margin-bottom: 5px;
+      font-size: 1rem;
+    }
+
+    .recording-info p {
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .recording-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+    }
+
+    .no-recordings {
+      text-align: center;
+      opacity: 0.7;
+      padding: 40px 20px;
+    }
+
+    .no-recordings i {
+      font-size: 3rem;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .controls {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1><i class="fas fa-video"></i> VozLoQuendo</h1>
+      <p>Grabador de Video Simple - Grabaciones automáticas cada 30 segundos</p>
+    </div>
+
+    <div class="main-content">
+      <div class="video-section">
+        <h3><i class="fas fa-video"></i> Transmisión en Vivo</h3>
+        <div class="video-container">
+          <video id="preview" autoplay muted playsinline></video>
+          <div class="video-overlay">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <span id="statusText">Inicializando...</span>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" id="startBtn">
+            <i class="fas fa-play"></i> Iniciar Grabación
+          </button>
+          <button class="btn btn-danger" id="stopBtn" disabled>
+            <i class="fas fa-stop"></i> Detener
+          </button>
+        </div>
+      </div>
+
+      <div class="recordings-section">
+        <div class="recordings-header">
+          <h3><i class="fas fa-folder-open"></i> Grabaciones</h3>
+          <button class="btn btn-primary btn-small" id="refreshBtn">
+            <i class="fas fa-sync-alt"></i> Actualizar
+          </button>
+        </div>
+        <div class="recordings-grid" id="recordingsGrid">
+          <div class="no-recordings">
+            <i class="fas fa-folder-open"></i>
+            <h4>Cargando grabaciones...</h4>
+            <p>Las grabaciones aparecerán aquí</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws;
+    let mediaRecorder;
+    let stream;
+    let isRecording = false;
+
+    const preview = document.getElementById('preview');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusText = document.getElementById('statusText');
+    const recordingsGrid = document.getElementById('recordingsGrid');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let allRecordings = [];
+
+    function connectWebSocket() {
+      ws = new WebSocket('ws://localhost:3000');
+      
+      ws.onopen = function(event) {
+        console.log('Conectado al servidor WebSocket');
+        statusIndicator.className = 'status-indicator connected';
+        statusText.textContent = 'Conectado - Listo para grabar';
+      };
+      
+      ws.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log('Mensaje del servidor:', data);
+      };
+      
+      ws.onerror = function(error) {
+        console.error('Error de WebSocket:', error);
+        statusIndicator.className = 'status-indicator';
+        statusText.textContent = 'Error de conexión';
+      };
+      
+      ws.onclose = function(event) {
+        console.log('Conexión WebSocket cerrada');
+        statusIndicator.className = 'status-indicator';
+        statusText.textContent = 'Desconectado';
+        setTimeout(connectWebSocket, 3000); // Reconectar
+      };
+    }
+
+    async function startSurveillance() {
+      try {
+        const constraints = { video: true, audio: true };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        
+        preview.srcObject = stream;
+        
+        mediaRecorder = new MediaRecorder(stream);
+        
+        mediaRecorder.ondataavailable = (e) => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(e.data);
+          }
+        };
+        
+        mediaRecorder.start(1000); // Enviar chunks cada 1 segundo
+        isRecording = true;
+        
+        // Notificar al servidor que comenzó la grabación
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'recording_started',
+            message: 'Cliente inició grabación'
+          }));
+        }
+        
+        statusIndicator.className = 'status-indicator recording';
+        statusText.textContent = 'Grabando (cada 30s)';
+        
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        
+        console.log('Grabación iniciada');
+      } catch (error) {
+        console.error('Error al acceder a la cámara:', error);
+        statusText.textContent = 'Error: No se puede acceder a la cámara';
+        alert('Error al acceder a la cámara. Verifique los permisos.');
+      }
+    }
+
+    function stopSurveillance() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+        
+        // Notificar al servidor que se detuvo la grabación
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'recording_stopped',
+            message: 'Cliente detuvo grabación'
+          }));
+        }
+      }
+      
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+      
+      preview.srcObject = null;
+      
+      statusIndicator.className = 'status-indicator connected';
+      statusText.textContent = 'Conectado - Grabación detenida';
+      
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      
+      console.log('Grabación detenida');
+      
+      // Actualizar lista de grabaciones
+      setTimeout(loadRecordings, 1000);
+    }
+
+    async function loadRecordings() {
+      try {
+        const response = await fetch('http://localhost:3000/api/recordings');
+        allRecordings = await response.json();
+        
+        displayRecordings();
+      } catch (error) {
+        console.error('Error cargando grabaciones:', error);
+        recordingsGrid.innerHTML = '<p>Error cargando grabaciones</p>';
+      }
+    }
+
+    function displayRecordings() {
+      if (allRecordings.length === 0) {
+        recordingsGrid.innerHTML = `
+          <div class="no-recordings">
+            <i class="fas fa-folder-open"></i>
+            <h4>No hay grabaciones</h4>
+            <p>Las grabaciones aparecerán aquí automáticamente cada 30 segundos</p>
+          </div>
+        `;
+        return;
+      }
+      
+      recordingsGrid.innerHTML = allRecordings.map(recording => `
+        <div class="recording-item">
+          <div class="recording-thumbnail">
+            <i class="fas fa-video"></i>
+          </div>
+          <div class="recording-info">
+            <h4>${recording.filename}</h4>
+            <p>Tamaño: ${formatFileSize(recording.size)}</p>
+            <p>Fecha: ${formatDate(recording.created)}</p>
+          </div>
+          <div class="recording-actions">
+            <a href="http://localhost:3000${recording.url}" class="btn btn-primary btn-small" target="_blank">
+              <i class="fas fa-play"></i> Ver
+            </a>
+            <a href="http://localhost:3000${recording.url}" class="btn btn-primary btn-small" download>
+              <i class="fas fa-download"></i> Descargar
+            </a>
+            <button class="btn btn-danger btn-small" onclick="deleteRecording('${recording.filename}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteRecording(filename) {
+      if (!confirm('¿Estás seguro de que quieres eliminar esta grabación?')) {
+        return;
+      }
+      
+      try {
+        const response = await fetch(`http://localhost:3000/api/recordings/${filename}`, {
+          method: 'DELETE'
+        });
+        
+        if (response.ok) {
+          loadRecordings(); // Actualizar la lista
+          alert('Grabación eliminada');
+        } else {
+          alert('Error al eliminar la grabación');
+        }
+      } catch (error) {
+        console.error('Error eliminando grabación:', error);
+        alert('Error de conexión');
+      }
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleString('es-ES');
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', startSurveillance);
+    stopBtn.addEventListener('click', stopSurveillance);
+    refreshBtn.addEventListener('click', loadRecordings);
+
+    // Inicializar al cargar la página
+    window.addEventListener('load', () => {
+      connectWebSocket();
+      loadRecordings();
+      
+      // Auto-iniciar grabación después de 3 segundos
+      setTimeout(() => {
+        if (!isRecording && ws && ws.readyState === WebSocket.OPEN) {
+          startSurveillance();
+        }
+      }, 3000);
+    });
+  </script>
+</body>
+</html>
